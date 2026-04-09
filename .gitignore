@@ -1,0 +1,48 @@
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.metadata/
+*.iml
+
+# Logs
+*.log
+logs/
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# Java / Maven / Gradle
+**/target/
+**/build/
+**/.classpath
+**/.project
+**/.settings/
+**/.mvn/wrapper/maven-wrapper.jar
+
+# Node / Frontend
+**/node_modules/
+**/dist/
+**/.vite/
+**/coverage/
+
+# Python (if added later)
+**/__pycache__/
+**/*.pyc
+.venv/
+venv/
+
+# Test artifacts
+**/surefire-reports/
+**/failsafe-reports/
+
+# Docker / local data
+**/.docker/
+
+# Temporary files
+*.tmp
+*.swp
+*~

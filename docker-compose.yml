@@ -1,0 +1,166 @@
+services:
+
+  # 🔹 Eureka Server
+  eureka-server:
+    build: ./services/eureka-server
+    ports:
+      - "8761:8761"
+
+  # 🔹 API Gateway
+  gateway:
+    build: ./services/gateway-service
+    env_file:
+      - .env
+    environment:
+      - EUREKA_SERVER_URL=${EUREKA_SERVER_URL}
+      - EUREKA_ENABLED=${EUREKA_ENABLED}
+      - EUREKA_REGISTER=${EUREKA_REGISTER}
+      - EUREKA_FETCH_REGISTRY=${EUREKA_FETCH_REGISTRY}
+      - ADMIN_USERNAME=${ADMIN_USERNAME}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD}
+      - JWT_SECRET=${JWT_SECRET}
+      - JWT_EXPIRATION_SECONDS=${JWT_EXPIRATION_SECONDS}
+      - FRONTEND_ORIGIN=${FRONTEND_ORIGIN}
+    ports:
+      - "8080:8080"
+    depends_on:
+      - eureka-server
+      - model-service
+      - training-service
+      - analytics-service
+
+  # 🔹 Model Service
+  model-service:
+    build: ./services/model-service
+    ports:
+      - "5001:5001"
+    env_file:
+      - .env
+    environment:
+      - DB_HOST=${MODEL_DB_HOST}
+      - DB_PORT=${MODEL_DB_PORT}
+      - DB_NAME=${MODEL_DB_NAME}
+      - DB_USER=${MODEL_DB_USER}
+      - DB_PASSWORD=${MODEL_DB_PASSWORD}
+      - EUREKA_SERVER_URL=${EUREKA_SERVER_URL}
+      - EUREKA_ENABLED=${EUREKA_ENABLED}
+      - EUREKA_REGISTER=${EUREKA_REGISTER}
+      - EUREKA_FETCH_REGISTRY=${EUREKA_FETCH_REGISTRY}
+    depends_on:
+      - eureka-server
+      - model-db
+
+  model-db:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: ${MODEL_DB_NAME}
+      POSTGRES_USER: ${MODEL_DB_USER}
+      POSTGRES_PASSWORD: ${MODEL_DB_PASSWORD}
+    ports:
+      - "5432:5432"
+
+  # 🔹 Training Service
+  training-service:
+    build: ./services/training-service
+    ports:
+      - "5002:5002"
+    env_file:
+      - .env
+    environment:
+      - DB_HOST=${TRAINING_DB_HOST}
+      - DB_PORT=${TRAINING_DB_PORT}
+      - DB_NAME=${TRAINING_DB_NAME}
+      - DB_USER=${TRAINING_DB_USER}
+      - DB_PASSWORD=${TRAINING_DB_PASSWORD}
+      - REDIS_HOST=${TRAINING_REDIS_HOST}
+      - REDIS_PORT=${TRAINING_REDIS_PORT}
+      - REDIS_PASSWORD=${TRAINING_REDIS_PASSWORD}
+      - EUREKA_SERVER_URL=${EUREKA_SERVER_URL}
+      - EUREKA_ENABLED=${EUREKA_ENABLED}
+      - EUREKA_REGISTER=${EUREKA_REGISTER}
+      - EUREKA_FETCH_REGISTRY=${EUREKA_FETCH_REGISTRY}
+      - MODEL_SERVICE_URL=${MODEL_SERVICE_URL}
+      - ANALYTICS_SERVICE_URL=${ANALYTICS_SERVICE_URL}
+      - MINIO_ENDPOINT=${MINIO_ENDPOINT}
+      - MINIO_ROOT_USER=${MINIO_ROOT_USER}
+      - MINIO_ROOT_PASSWORD=${MINIO_ROOT_PASSWORD}
+      - MINIO_BUCKET=${MINIO_BUCKET}
+    depends_on:
+      - eureka-server
+      - model-service
+      - training-db
+      - training-redis
+      - minio
+
+  training-db:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: ${TRAINING_DB_NAME}
+      POSTGRES_USER: ${TRAINING_DB_USER}
+      POSTGRES_PASSWORD: ${TRAINING_DB_PASSWORD}
+    ports:
+      - "5433:5432"
+
+  training-redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6380:6379"
+
+  minio:
+    image: minio/minio:latest
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+
+  # 🔹 Analytics Service
+  analytics-service:
+    build: ./services/analytics-service
+    ports:
+      - "5003:5003"
+    env_file:
+      - .env
+    environment:
+      - DB_HOST=${ANALYTICS_DB_HOST}
+      - DB_PORT=${ANALYTICS_DB_PORT}
+      - DB_NAME=${ANALYTICS_DB_NAME}
+      - DB_USER=${ANALYTICS_DB_USER}
+      - DB_PASSWORD=${ANALYTICS_DB_PASSWORD}
+      - ANALYTICS_REDIS_HOST=${ANALYTICS_REDIS_HOST}
+      - ANALYTICS_REDIS_PORT=${ANALYTICS_REDIS_PORT}
+      - ANALYTICS_REDIS_PASSWORD=${ANALYTICS_REDIS_PASSWORD}
+      - EUREKA_SERVER_URL=${EUREKA_SERVER_URL}
+      - EUREKA_ENABLED=${EUREKA_ENABLED}
+      - EUREKA_REGISTER=${EUREKA_REGISTER}
+      - EUREKA_FETCH_REGISTRY=${EUREKA_FETCH_REGISTRY}
+    depends_on:
+      - eureka-server
+      - analytics-db
+      - analytics-redis
+
+  analytics-db:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: ${ANALYTICS_DB_NAME}
+      POSTGRES_USER: ${ANALYTICS_DB_USER}
+      POSTGRES_PASSWORD: ${ANALYTICS_DB_PASSWORD}
+    ports:
+      - "5434:5432"
+
+  analytics-redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6381:6379"
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - gateway
+

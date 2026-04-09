@@ -1,0 +1,321 @@
+openapi: 3.0.3
+info:
+  title: Analytics Service API
+  version: 1.0.0
+  description: API quản lý metrics và thống kê hiệu suất các model AI
+servers:
+  - url: http://localhost:5003
+tags:
+  - name: Health
+  - name: Analytics
+paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: Health check
+      operationId: health
+      responses:
+        '200':
+          description: Service đang hoạt động
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+
+  /analytics:
+    post:
+      tags: [Analytics]
+      summary: Lưu metrics từ Training Service
+      operationId: saveMetrics
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MetricsRequest'
+      responses:
+        '201':
+          description: Metrics đã được lưu thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MetricsResponse'
+        '400':
+          description: Dữ liệu đầu vào không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+    get:
+      tags: [Analytics]
+      summary: Lấy danh sách metrics (có phân trang và lọc)
+      operationId: getAllMetrics
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 0
+          description: Số trang (bắt đầu từ 0)
+        - in: query
+          name: size
+          schema:
+            type: integer
+            default: 10
+          description: Số lượng phần tử mỗi trang
+        - in: query
+          name: minAccuracy
+          schema:
+            type: number
+            format: float
+          description: Lọc theo accuracy tối thiểu (0.0 – 1.0)
+      responses:
+        '200':
+          description: Danh sách metrics phân trang
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MetricsPage'
+
+  /analytics/{id}:
+    delete:
+      tags: [Analytics]
+      summary: Xoá metrics theo ID
+      operationId: deleteMetrics
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Đã xoá thành công
+        '404':
+          description: Không tìm thấy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+  /analytics/models/{modelId}:
+    get:
+      tags: [Analytics]
+      summary: Lấy metrics của một model cụ thể (cached Redis)
+      operationId: getMetricsByModelId
+      parameters:
+        - in: path
+          name: modelId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Danh sách metrics của model
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MetricsResponse'
+        '404':
+          description: Không tìm thấy metrics cho model này
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+  /analytics/summary:
+    get:
+      tags: [Analytics]
+      summary: Thống kê tổng quan (average accuracy, best model, total models)
+      operationId: getSummary
+      responses:
+        '200':
+          description: Thống kê tổng quan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsSummary'
+
+  /analytics/top-models:
+    get:
+      tags: [Analytics]
+      summary: Xếp hạng các model theo accuracy
+      operationId: getTopModels
+      parameters:
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 10
+          description: Số lượng model trả về
+      responses:
+        '200':
+          description: Danh sách model xếp hạng cao nhất
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MetricsResponse'
+
+  /analytics/chart-data:
+    get:
+      tags: [Analytics]
+      summary: Dữ liệu biểu đồ cho frontend dashboard
+      operationId: getChartData
+      responses:
+        '200':
+          description: Dữ liệu biểu đồ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChartData'
+
+components:
+  schemas:
+    MetricsRequest:
+      type: object
+      required:
+        - modelId
+        - accuracy
+        - precision
+        - recall
+        - loss
+      properties:
+        modelId:
+          type: string
+          format: uuid
+        accuracy:
+          type: number
+          format: float
+          minimum: 0.0
+          maximum: 1.0
+        precision:
+          type: number
+          format: float
+          minimum: 0.0
+          maximum: 1.0
+        recall:
+          type: number
+          format: float
+          minimum: 0.0
+          maximum: 1.0
+        loss:
+          type: number
+          format: float
+          minimum: 0.0
+
+    MetricsResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        modelId:
+          type: string
+          format: uuid
+        accuracy:
+          type: number
+          format: float
+        precision:
+          type: number
+          format: float
+        recall:
+          type: number
+          format: float
+        loss:
+          type: number
+          format: float
+        createdAt:
+          type: string
+          format: date-time
+
+    MetricsPage:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/MetricsResponse'
+        totalElements:
+          type: integer
+        totalPages:
+          type: integer
+        number:
+          type: integer
+        size:
+          type: integer
+
+    AnalyticsSummary:
+      type: object
+      properties:
+        totalModelsTrained:
+          type: integer
+          format: int64
+        averageAccuracy:
+          type: number
+          format: double
+          nullable: true
+        bestModelId:
+          type: string
+          format: uuid
+          nullable: true
+        bestModelAccuracy:
+          type: number
+          format: float
+          nullable: true
+
+    ChartData:
+      type: object
+      properties:
+        labels:
+          type: array
+          items:
+            type: string
+        accuracyValues:
+          type: array
+          items:
+            type: number
+            format: float
+        lossValues:
+          type: array
+          items:
+            type: number
+            format: float
+        precisionValues:
+          type: array
+          items:
+            type: number
+            format: float
+        recallValues:
+          type: array
+          items:
+            type: number
+            format: float
+        timestamps:
+          type: array
+          items:
+            type: string
+            format: date-time
+
+    ApiError:
+      type: object
+      properties:
+        status:
+          type: integer
+        error:
+          type: string
+        message:
+          type: string
+        timestamp:
+          type: string
+          format: date-time

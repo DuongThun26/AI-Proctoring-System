@@ -1,0 +1,219 @@
+openapi: 3.0.3
+info:
+  title: Training Service API
+  version: 1.0.0
+  description: API for managing asynchronous AI training jobs
+servers:
+  - url: http://localhost:5002
+tags:
+  - name: Health
+  - name: Training
+paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: Health check endpoint
+      operationId: health
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+  /training/start:
+    post:
+      tags: [Training]
+      summary: Start a training job
+      operationId: startTraining
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartTrainingRequest'
+      responses:
+        '202':
+          description: Training job accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrainingJobResponse'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /training:
+    get:
+      tags: [Training]
+      summary: List all training jobs
+      operationId: listTrainingJobs
+      responses:
+        '200':
+          description: List of training jobs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TrainingJobResponse'
+  /training/{id}:
+    get:
+      tags: [Training]
+      summary: Get training job status by ID
+      operationId: getTrainingJobById
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Training job details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrainingJobResponse'
+        '404':
+          description: Job not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /training/{id}/stop:
+    post:
+      tags: [Training]
+      summary: Request to stop a running training job
+      operationId: stopTrainingJob
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Stop request accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrainingJobResponse'
+        '404':
+          description: Job not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /training/{id}/logs:
+    get:
+      tags: [Training]
+      summary: Get logs for a training job
+      operationId: getTrainingLogs
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Training logs
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrainingLogsResponse'
+        '404':
+          description: Job not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+components:
+  schemas:
+    StartTrainingRequest:
+      type: object
+      required:
+        - modelId
+        - datasetPath
+        - modelType
+      properties:
+        modelId:
+          type: string
+          format: uuid
+        datasetPath:
+          type: string
+          minLength: 1
+        modelType:
+          type: string
+          enum: [CNN, YOLO, RNN]
+    TrainingStatus:
+      type: string
+      enum: [PENDING, RUNNING, COMPLETED, FAILED]
+    TrainingJobResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        modelId:
+          type: string
+          format: uuid
+        datasetPath:
+          type: string
+        modelType:
+          type: string
+          enum: [CNN, YOLO, RNN]
+        status:
+          $ref: '#/components/schemas/TrainingStatus'
+        startedAt:
+          type: string
+          format: date-time
+          nullable: true
+        finishedAt:
+          type: string
+          format: date-time
+          nullable: true
+        accuracy:
+          type: number
+          format: float
+          nullable: true
+        loss:
+          type: number
+          format: float
+          nullable: true
+        progress:
+          type: integer
+          minimum: 0
+          maximum: 100
+    TrainingLogsResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        logs:
+          type: array
+          items:
+            type: string
+    ApiError:
+      type: object
+      properties:
+        status:
+          type: integer
+        error:
+          type: string
+        message:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
