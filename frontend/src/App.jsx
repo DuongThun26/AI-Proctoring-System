@@ -20,7 +20,12 @@ export default function App() {
         }
       >
         <Route index element={<OverviewPage />} />
-        <Route path="models" element={<ModelsPage />} />
+        <Route path="models">
+          <Route index element={<ModelsPage mode="list" />} />
+          <Route path="new" element={<ModelsPage mode="create" />} />
+          <Route path=":modelId" element={<ModelsPage mode="detail" />} />
+          <Route path=":modelId/edit" element={<ModelsPage mode="edit" />} />
+        </Route>
         <Route path="training" element={<TrainingPage />} />
         <Route path="analytics" element={<AnalyticsPage />} />
       </Route>

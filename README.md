@@ -5,7 +5,8 @@ He thong microservices cho bai toan AI Proctoring, gom quan ly model, training j
 ## 1. Kien truc tong quan
 
 - Eureka Server: service discovery
-- Gateway Service: auth JWT + route den cac service
+- Gateway Service: route den cac service + kiem tra JWT
+- User Service: xac thuc dang nhap va phat hanh JWT
 - Model Service: CRUD metadata model
 - Training Service: quan ly training jobs, luu logs, day file len MinIO
 - Analytics Service: thong ke metrics va dashboard data
@@ -51,11 +52,13 @@ docker-compose down
 - MinIO Console: http://localhost:9001
 
 Service APIs:
+- User Service: http://localhost:5004
 - Model Service: http://localhost:5001
 - Training Service: http://localhost:5002
 - Analytics Service: http://localhost:5003
 
 Swagger:
+- User: http://localhost:5004/swagger-ui/index.html
 - Model: http://localhost:5001/swagger-ui.html
 - Training: http://localhost:5002/swagger-ui.html
 - Analytics: http://localhost:5003/swagger-ui.html
@@ -64,18 +67,6 @@ Swagger:
 
 - Username: admin
 - Password: admin123
-
-Khai bao trong file .env:
-- ADMIN_USERNAME
-- ADMIN_PASSWORD
-
-## 6. Bien moi truong
-
-Du an dung file .env o thu muc goc. Da co san gia tri local trong repository.
-
-Luu y bao mat:
-- Khong dung secret production trong .env local.
-- Khi deploy that te, thay doi JWT_SECRET va toan bo password.
 
 ## 7. Chay frontend local (dev mode)
 
@@ -117,6 +108,13 @@ cd services/gateway-service
 mvn spring-boot:run
 ```
 
+User service:
+
+```bash
+cd services/user-service
+mvn spring-boot:run
+```
+
 Eureka server:
 
 ```bash
@@ -124,18 +122,4 @@ cd services/eureka-server
 mvn spring-boot:run
 ```
 
-## 9. Luu y ve training hien tai
-
-Training flow hien tai dang mo phong de kiem thu end-to-end pipeline (queue, logs, MinIO, model metadata, analytics).
-
-Neu can train AI that, can tich hop engine training thuc te (Python service, TensorFlow/PyTorch, job runner) vao Training Service.
-
-## 10. Push len GitHub
-
-```bash
-git add .
-git commit -m "Initial commit"
-git branch -M main
-git remote add origin <your-repo-url>
-git push -u origin main
 ```

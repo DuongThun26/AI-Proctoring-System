@@ -16,18 +16,50 @@ services:
       - EUREKA_ENABLED=${EUREKA_ENABLED}
       - EUREKA_REGISTER=${EUREKA_REGISTER}
       - EUREKA_FETCH_REGISTRY=${EUREKA_FETCH_REGISTRY}
-      - ADMIN_USERNAME=${ADMIN_USERNAME}
-      - ADMIN_PASSWORD=${ADMIN_PASSWORD}
       - JWT_SECRET=${JWT_SECRET}
-      - JWT_EXPIRATION_SECONDS=${JWT_EXPIRATION_SECONDS}
       - FRONTEND_ORIGIN=${FRONTEND_ORIGIN}
     ports:
       - "8080:8080"
     depends_on:
       - eureka-server
+      - user-service
       - model-service
       - training-service
       - analytics-service
+
+  # 🔹 User Service (Authentication)
+  user-service:
+    build: ./services/user-service
+    ports:
+      - "5004:5004"
+    env_file:
+      - .env
+    environment:
+      - DB_HOST=${USER_DB_HOST}
+      - DB_PORT=${USER_DB_PORT}
+      - DB_NAME=${USER_DB_NAME}
+      - DB_USER=${USER_DB_USER}
+      - DB_PASSWORD=${USER_DB_PASSWORD}
+      - EUREKA_SERVER_URL=${EUREKA_SERVER_URL}
+      - EUREKA_ENABLED=${EUREKA_ENABLED}
+      - EUREKA_REGISTER=${EUREKA_REGISTER}
+      - EUREKA_FETCH_REGISTRY=${EUREKA_FETCH_REGISTRY}
+      - ADMIN_USERNAME=${ADMIN_USERNAME}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD}
+      - JWT_SECRET=${JWT_SECRET}
+      - JWT_EXPIRATION_SECONDS=${JWT_EXPIRATION_SECONDS}
+    depends_on:
+      - eureka-server
+      - user-db
+
+  user-db:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: ${USER_DB_NAME}
+      POSTGRES_USER: ${USER_DB_USER}
+      POSTGRES_PASSWORD: ${USER_DB_PASSWORD}
+    ports:
+      - "5435:5432"
 
   # 🔹 Model Service
   model-service:
@@ -81,6 +113,8 @@ services:
       - EUREKA_FETCH_REGISTRY=${EUREKA_FETCH_REGISTRY}
       - MODEL_SERVICE_URL=${MODEL_SERVICE_URL}
       - ANALYTICS_SERVICE_URL=${ANALYTICS_SERVICE_URL}
+      - TRAINER_RUNTIME_URL=${TRAINER_RUNTIME_URL}
+      - TRAINING_RUNTIME_FALLBACK_SIMULATION=${TRAINING_RUNTIME_FALLBACK_SIMULATION}
       - MINIO_ENDPOINT=${MINIO_ENDPOINT}
       - MINIO_ROOT_USER=${MINIO_ROOT_USER}
       - MINIO_ROOT_PASSWORD=${MINIO_ROOT_PASSWORD}
@@ -90,7 +124,13 @@ services:
       - model-service
       - training-db
       - training-redis
+      - trainer-runtime
       - minio
+
+  trainer-runtime:
+    build: ./services/trainer-runtime
+    ports:
+      - "8000:8000"
 
   training-db:
     image: postgres:15

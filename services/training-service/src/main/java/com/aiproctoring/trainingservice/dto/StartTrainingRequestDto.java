@@ -26,4 +26,16 @@ public class StartTrainingRequestDto {
 
     @NotNull(message = "modelType is required")
     private ModelType modelType;
+
+    private UUID datasetId;
+
+    private Integer epochs;
+
+    private Integer batchSize;
+
+    private Float learningRate;
+
+    private Float trainSplit;
+
+    private String configJson;
 }

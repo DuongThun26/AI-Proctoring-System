@@ -1,6 +1,5 @@
-package com.aiproctoring.gateway.auth;
+package com.aiproctoring.userservice.service;
 
-import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
@@ -30,25 +29,17 @@ public class JwtService {
         this.expirationSeconds = expirationSeconds;
     }
 
-    public String generateAdminToken(String username) {
+    public String generateToken(String username, String role) {
         Instant now = Instant.now();
         Instant exp = now.plusSeconds(expirationSeconds);
 
         return Jwts.builder()
                 .subject(username)
-                .claims(Map.of("role", "ADMIN"))
+                .claims(Map.of("role", role))
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(exp))
                 .signWith(signingKey)
                 .compact();
-    }
-
-    public Claims parseToken(String token) {
-        return Jwts.parser()
-                .verifyWith(signingKey)
-                .build()
-                .parseSignedClaims(token)
-                .getPayload();
     }
 
     private byte[] padKey(byte[] keyBytes) {

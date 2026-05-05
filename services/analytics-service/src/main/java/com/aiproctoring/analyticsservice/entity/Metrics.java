@@ -41,6 +41,8 @@ public class Metrics {
     @Column(nullable = false)
     private Float loss;
 
+    private Float f1Score;
+
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
 

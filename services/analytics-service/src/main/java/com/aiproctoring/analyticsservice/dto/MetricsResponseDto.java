@@ -17,5 +17,6 @@ public class MetricsResponseDto {
     private final Float precision;
     private final Float recall;
     private final Float loss;
+    private final Float f1Score;
     private final Instant createdAt;
 }

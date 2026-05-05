@@ -33,6 +33,7 @@ public class AnalyticsServiceImpl implements AnalyticsService {
                 .precision(request.getPrecision())
                 .recall(request.getRecall())
                 .loss(request.getLoss())
+            .f1Score(request.getF1Score())
                 .build();
 
         return toResponse(metricsRepository.save(metrics));
@@ -115,6 +116,7 @@ public class AnalyticsServiceImpl implements AnalyticsService {
                 .precision(m.getPrecision())
                 .recall(m.getRecall())
                 .loss(m.getLoss())
+                .f1Score(m.getF1Score())
                 .createdAt(m.getCreatedAt())
                 .build();
     }

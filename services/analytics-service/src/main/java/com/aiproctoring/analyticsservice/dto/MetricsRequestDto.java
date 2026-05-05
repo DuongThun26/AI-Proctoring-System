@@ -39,4 +39,8 @@ public class MetricsRequestDto {
     @NotNull(message = "loss is required")
     @DecimalMin(value = "0.0", message = "loss must be >= 0")
     private Float loss;
+
+    @DecimalMin(value = "0.0", message = "f1Score must be between 0 and 1")
+    @DecimalMax(value = "1.0", message = "f1Score must be between 0 and 1")
+    private Float f1Score;
 }

@@ -1,6 +1,5 @@
-package com.aiproctoring.gateway.config;
+package com.aiproctoring.gateway.security;
 
-import com.aiproctoring.gateway.auth.JwtService;
 import io.jsonwebtoken.Claims;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
@@ -19,14 +18,13 @@ import java.util.Set;
 public class JwtAuthFilter implements GlobalFilter, Ordered {
 
     private static final Set<String> PUBLIC_PATHS = Set.of(
-            "/health",
-            "/auth/login"
+            "/health"
     );
 
-    private final JwtService jwtService;
+    private final JwtTokenService jwtTokenService;
 
-    public JwtAuthFilter(JwtService jwtService) {
-        this.jwtService = jwtService;
+    public JwtAuthFilter(JwtTokenService jwtTokenService) {
+        this.jwtTokenService = jwtTokenService;
     }
 
     @Override
@@ -43,7 +41,7 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
 
         String token = authHeader.substring(7);
         try {
-            Claims claims = jwtService.parseToken(token);
+            Claims claims = jwtTokenService.parseToken(token);
             String role = claims.get("role", String.class);
             if (!"ADMIN".equals(role)) {
                 return forbidden(exchange, "Forbidden: ADMIN role required");
@@ -66,7 +64,7 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
     }
 
     private boolean isPublicPath(String path) {
-        return PUBLIC_PATHS.stream().anyMatch(path::equals);
+        return path.startsWith("/auth/") || PUBLIC_PATHS.stream().anyMatch(path::equals);
     }
 
     private Mono<Void> unauthorized(ServerWebExchange exchange, String message) {

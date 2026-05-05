@@ -17,4 +17,9 @@ public class RestClientConfig {
     public RestClient analyticsServiceRestClient(@Value("${external.analytics-service.base-url}") String baseUrl) {
         return RestClient.builder().baseUrl(baseUrl).build();
     }
+
+    @Bean
+    public RestClient trainerRuntimeRestClient(@Value("${external.trainer-runtime.base-url}") String baseUrl) {
+        return RestClient.builder().baseUrl(baseUrl).build();
+    }
 }

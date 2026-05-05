@@ -42,6 +42,7 @@ export const authApi = {
 
 export const modelApi = {
   getAll: () => request("/api/models"),
+  getById: (id) => request(`/api/models/${id}`),
   create: (payload) => request("/api/models", { method: "POST", body: JSON.stringify(payload) }),
   update: (id, payload) => request(`/api/models/${id}`, { method: "PUT", body: JSON.stringify(payload) }),
   remove: (id) => request(`/api/models/${id}`, { method: "DELETE" })

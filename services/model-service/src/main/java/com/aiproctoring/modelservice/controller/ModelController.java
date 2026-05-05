@@ -58,4 +58,19 @@ public class ModelController {
         modelService.deleteModel(id);
         return ResponseEntity.noContent().build();
     }
+
+    @GetMapping("/analytics/by-type")
+    public ResponseEntity<Map<String, Object>> getAnalyticsByType() {
+        return ResponseEntity.ok(modelService.getAnalyticsByType());
+    }
+
+    @GetMapping("/analytics/comparison")
+    public ResponseEntity<List<ModelResponseDto>> getModelComparison() {
+        return ResponseEntity.ok(modelService.getAllModels());
+    }
+
+    @GetMapping("/analytics/performance")
+    public ResponseEntity<Map<String, Object>> getPerformanceMetrics() {
+        return ResponseEntity.ok(modelService.getPerformanceMetrics());
+    }
 }
