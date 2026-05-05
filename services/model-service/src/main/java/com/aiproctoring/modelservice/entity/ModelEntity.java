@@ -43,8 +43,48 @@ public class ModelEntity {
     @Column(nullable = false)
     private Float accuracy;
 
+    private Float precision;
+
+    private Float recall;
+
+    private Float f1Score;
+
+    @Column(length = 5000)
+    private String confusionMatrix;
+
+    @Column(length = 5000)
+    private String metricsSnapshot;
+
+    private Float trainAccuracy;
+
+    private Float valAccuracy;
+
+    private Float testAccuracy;
+
+    private Float realWorldAccuracy;
+
+    private Integer inferenceTimeMs;
+
+    private Integer parametersCount;
+
+    private Float fps;
+
     @Column(nullable = false)
     private String filePath;
+
+    @Enumerated(EnumType.STRING)
+    private ModelTaskType taskType;
+
+    private String framework;
+
+    private String artifactPath;
+
+    @Column(length = 2000)
+    private String labels;
+
+    private String datasetVersion;
+
+    private UUID trainingJobId;
 
     @Column(nullable = false, updatable = false)
     private Instant createdAt;

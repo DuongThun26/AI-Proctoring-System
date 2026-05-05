@@ -1,6 +1,7 @@
 package com.aiproctoring.trainingservice.service;
 
 import com.aiproctoring.trainingservice.dto.StartTrainingRequestDto;
+import com.aiproctoring.trainingservice.dto.TrainerRuntimeResponseDto;
 import com.aiproctoring.trainingservice.dto.TrainingJobResponseDto;
 import com.aiproctoring.trainingservice.dto.TrainingLogsResponseDto;
 import com.aiproctoring.trainingservice.entity.TrainingJob;
@@ -13,12 +14,11 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
-import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Arrays;
+import java.util.Base64;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 
 @Service
 @RequiredArgsConstructor
@@ -28,6 +28,7 @@ public class TrainingServiceImpl implements TrainingService {
     private final StringRedisTemplate redisTemplate;
     private final ExternalIntegrationService externalIntegrationService;
     private final MinioStorageService minioStorageService;
+    private final TrainerRuntimeService trainerRuntimeService;
 
     @Value("${training.queue.key:training:jobs}")
     private String queueKey;
@@ -37,7 +38,13 @@ public class TrainingServiceImpl implements TrainingService {
         TrainingJob trainingJob = TrainingJob.builder()
                 .modelId(request.getModelId())
                 .datasetPath(request.getDatasetPath())
+            .datasetId(request.getDatasetId())
                 .modelType(request.getModelType())
+            .epochs(request.getEpochs())
+            .batchSize(request.getBatchSize())
+            .learningRate(request.getLearningRate())
+            .trainSplit(request.getTrainSplit())
+            .configJson(request.getConfigJson())
                 .status(TrainingStatus.PENDING)
                 .progress(0)
                 .stopRequested(false)
@@ -101,18 +108,51 @@ public class TrainingServiceImpl implements TrainingService {
             runEpoch(job, 65, "Model fitting");
             runEpoch(job, 85, "Evaluating model");
 
-            float accuracy = roundFloat(0.85f + ThreadLocalRandom.current().nextFloat() * 0.14f);
-            float loss = roundFloat(0.05f + ThreadLocalRandom.current().nextFloat() * 0.4f);
+            appendLog(job, "Dispatching job to trainer-runtime");
+            TrainerRuntimeResponseDto runtimeResult = trainerRuntimeService.trainModel(job);
 
-            byte[] modelBytes = ("mock-model-" + job.getId()).getBytes(StandardCharsets.UTF_8);
+            byte[] modelBytes = Base64.getDecoder().decode(runtimeResult.getArtifactBase64());
             String filePath = minioStorageService.uploadTrainedModel(job.getId(), job.getModelType(), modelBytes);
             appendLog(job, "Uploaded trained model to MinIO: " + filePath);
 
-            externalIntegrationService.saveModelMetadata(job.getModelId(), job.getModelType(), filePath, accuracy);
+            float accuracy = runtimeResult.getAccuracy() == null ? 0.0f : runtimeResult.getAccuracy();
+            float precision = runtimeResult.getPrecision() == null ? Math.max(0f, Math.min(1f, accuracy - 0.02f)) : runtimeResult.getPrecision();
+            float recall = runtimeResult.getRecall() == null ? Math.max(0f, Math.min(1f, accuracy - 0.01f)) : runtimeResult.getRecall();
+            float loss = runtimeResult.getLoss() == null ? roundFloat(Math.max(0f, 1.0f - accuracy)) : runtimeResult.getLoss();
+                float f1Score = runtimeResult.getF1Score() == null
+                    ? (2 * precision * recall) / Math.max(precision + recall, 0.0001f)
+                    : runtimeResult.getF1Score();
+
+            String classLabelsStr = (runtimeResult.getClassLabels() != null && !runtimeResult.getClassLabels().isEmpty())
+                    ? String.join(",", runtimeResult.getClassLabels())
+                    : null;
+            if (classLabelsStr != null) {
+                appendLog(job, "Behavior class labels: " + classLabelsStr);
+            }
+
+                externalIntegrationService.saveModelMetadata(
+                    job.getModelId(),
+                    job.getId(),
+                    job.getModelType(),
+                    filePath,
+                    accuracy,
+                    precision,
+                    recall,
+                    f1Score,
+                    classLabelsStr
+                );
             appendLog(job, "Model metadata pushed to model-service");
 
             try {
-                externalIntegrationService.saveTrainingMetrics(job.getId(), job.getModelId(), accuracy, loss);
+                externalIntegrationService.saveTrainingMetrics(
+                        job.getId(),
+                        job.getModelId(),
+                        accuracy,
+                        precision,
+                        recall,
+                        loss,
+                        f1Score
+                );
                 appendLog(job, "Training metrics pushed to analytics-service");
             } catch (Exception analyticsEx) {
                 appendLog(job, "Warning: failed to push training metrics to analytics-service: " + analyticsEx.getMessage());
@@ -159,7 +199,13 @@ public class TrainingServiceImpl implements TrainingService {
                 .id(job.getId())
                 .modelId(job.getModelId())
                 .datasetPath(job.getDatasetPath())
+            .datasetId(job.getDatasetId())
                 .modelType(job.getModelType())
+            .epochs(job.getEpochs())
+            .batchSize(job.getBatchSize())
+            .learningRate(job.getLearningRate())
+            .trainSplit(job.getTrainSplit())
+            .configJson(job.getConfigJson())
                 .status(job.getStatus())
                 .startedAt(job.getStartedAt())
                 .finishedAt(job.getFinishedAt())

@@ -10,7 +10,7 @@ Frontend React cho he thong AI Proctoring. Toan bo chuc nang yeu cau dang nhap v
 ## Luong auth
 1. User dang nhap tai man hinh `/login`.
 2. Frontend goi `POST http://localhost:8080/auth/login`.
-3. Gateway tra JWT token + role.
+3. Gateway route request sang `user-service`, service nay tra JWT token + role.
 4. Frontend luu token vao localStorage.
 5. Moi request den API se gui `Authorization: Bearer <token>`.
 6. Neu khong co token hoac role khong phai ADMIN, route se bi chan va chuyen ve `/login`.

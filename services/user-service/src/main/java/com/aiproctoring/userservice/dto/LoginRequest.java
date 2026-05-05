@@ -1,4 +1,4 @@
-package com.aiproctoring.gateway.auth;
+package com.aiproctoring.userservice.dto;
 
 import jakarta.validation.constraints.NotBlank;
 

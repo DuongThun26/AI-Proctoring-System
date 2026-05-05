@@ -1,6 +1,7 @@
 package com.aiproctoring.trainingservice.service;
 
 import com.aiproctoring.trainingservice.dto.StartTrainingRequestDto;
+import com.aiproctoring.trainingservice.dto.TrainerRuntimeResponseDto;
 import com.aiproctoring.trainingservice.dto.TrainingJobResponseDto;
 import com.aiproctoring.trainingservice.entity.ModelType;
 import com.aiproctoring.trainingservice.entity.TrainingJob;
@@ -43,6 +44,9 @@ class TrainingServiceImplTest {
 
     @Mock
     private MinioStorageService minioStorageService;
+
+        @Mock
+        private TrainerRuntimeService trainerRuntimeService;
 
     @InjectMocks
     private TrainingServiceImpl trainingService;
@@ -99,21 +103,31 @@ class TrainingServiceImplTest {
 
         when(trainingJobRepository.findById(jobId)).thenReturn(Optional.of(job));
         when(trainingJobRepository.save(any(TrainingJob.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(trainerRuntimeService.trainModel(any(TrainingJob.class))).thenReturn(
+                TrainerRuntimeResponseDto.builder()
+                        .accuracy(0.95f)
+                        .precision(0.93f)
+                        .recall(0.94f)
+                        .f1Score(0.935f)
+                        .loss(0.05f)
+                        .artifactBase64("bW9jay1tb2RlbA==")
+                        .build()
+        );
         when(minioStorageService.uploadTrainedModel(any(UUID.class), any(ModelType.class), any(byte[].class)))
                 .thenReturn("training-models/models/mock.pt");
         doNothing().when(externalIntegrationService)
-                .saveModelMetadata(any(UUID.class), any(ModelType.class), any(String.class), any(Float.class));
+                .saveModelMetadata(any(UUID.class), any(UUID.class), any(ModelType.class), any(String.class), any(Float.class), any());
         doNothing().when(externalIntegrationService)
-                .saveTrainingMetrics(any(UUID.class), any(UUID.class), any(Float.class), any(Float.class));
+                .saveTrainingMetrics(any(UUID.class), any(UUID.class), any(Float.class), any(Float.class), any(Float.class), any(Float.class), any());
 
         trainingService.processTrainingJobAsync(jobId);
 
         assertEquals(TrainingStatus.COMPLETED, job.getStatus());
         assertEquals(100, job.getProgress());
         verify(externalIntegrationService, times(1))
-                .saveModelMetadata(any(UUID.class), any(ModelType.class), any(String.class), any(Float.class));
+                .saveModelMetadata(any(UUID.class), any(UUID.class), any(ModelType.class), any(String.class), any(Float.class), any());
         verify(externalIntegrationService, times(1))
-                .saveTrainingMetrics(any(UUID.class), any(UUID.class), any(Float.class), any(Float.class));
+                .saveTrainingMetrics(any(UUID.class), any(UUID.class), any(Float.class), any(Float.class), any(Float.class), any(Float.class), any());
     }
 
     @Test
@@ -131,17 +145,27 @@ class TrainingServiceImplTest {
 
         when(trainingJobRepository.findById(jobId)).thenReturn(Optional.of(job));
         when(trainingJobRepository.save(any(TrainingJob.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(trainerRuntimeService.trainModel(any(TrainingJob.class))).thenReturn(
+                TrainerRuntimeResponseDto.builder()
+                        .accuracy(0.92f)
+                        .precision(0.90f)
+                        .recall(0.91f)
+                        .f1Score(0.905f)
+                        .loss(0.08f)
+                        .artifactBase64("bW9jay1tb2RlbA==")
+                        .build()
+        );
         when(minioStorageService.uploadTrainedModel(any(UUID.class), any(ModelType.class), any(byte[].class)))
                 .thenReturn("training-models/models/mock.pt");
         doNothing().when(externalIntegrationService)
-                .saveModelMetadata(any(UUID.class), any(ModelType.class), any(String.class), any(Float.class));
+                .saveModelMetadata(any(UUID.class), any(UUID.class), any(ModelType.class), any(String.class), any(Float.class), any());
         doThrow(new RuntimeException("analytics down")).when(externalIntegrationService)
-                .saveTrainingMetrics(any(UUID.class), any(UUID.class), any(Float.class), any(Float.class));
+                .saveTrainingMetrics(any(UUID.class), any(UUID.class), any(Float.class), any(Float.class), any(Float.class), any(Float.class), any());
 
         trainingService.processTrainingJobAsync(jobId);
 
         assertEquals(TrainingStatus.COMPLETED, job.getStatus());
         verify(externalIntegrationService, times(1))
-                .saveTrainingMetrics(any(UUID.class), any(UUID.class), any(Float.class), any(Float.class));
+                .saveTrainingMetrics(any(UUID.class), any(UUID.class), any(Float.class), any(Float.class), any(Float.class), any(Float.class), any());
     }
 }

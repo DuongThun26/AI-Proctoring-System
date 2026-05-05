@@ -44,8 +44,12 @@ external:
     base-url: ${MODEL_SERVICE_URL:http://model-service:5001}
   analytics-service:
     base-url: ${ANALYTICS_SERVICE_URL:http://analytics-service:5003}
+  trainer-runtime:
+    base-url: ${TRAINER_RUNTIME_URL:http://trainer-runtime:8000}
 
 training:
+  runtime:
+    fallback-simulation: ${TRAINING_RUNTIME_FALLBACK_SIMULATION:true}
   queue:
     key: ${TRAINING_QUEUE_KEY:training:jobs}
     poll-interval-ms: ${TRAINING_QUEUE_POLL_INTERVAL_MS:2000}

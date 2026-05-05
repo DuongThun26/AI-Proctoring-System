@@ -35,6 +35,19 @@ public class TrainingJob {
     @Column(nullable = false)
     private String datasetPath;
 
+    private UUID datasetId;
+
+    private Integer epochs;
+
+    private Integer batchSize;
+
+    private Float learningRate;
+
+    private Float trainSplit;
+
+    @Lob
+    private String configJson;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private TrainingStatus status;
@@ -67,6 +80,18 @@ public class TrainingJob {
         }
         if (stopRequested == null) {
             stopRequested = false;
+        }
+        if (epochs == null) {
+            epochs = 10;
+        }
+        if (batchSize == null) {
+            batchSize = 16;
+        }
+        if (learningRate == null) {
+            learningRate = 0.001f;
+        }
+        if (trainSplit == null) {
+            trainSplit = 0.8f;
         }
     }
 }
